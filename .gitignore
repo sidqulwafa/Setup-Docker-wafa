@@ -1,0 +1,3 @@
+# Data container (jangan di-commit, sesuai README)
+db-data/
+redis-data/

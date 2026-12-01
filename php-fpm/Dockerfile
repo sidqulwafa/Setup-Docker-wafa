@@ -8,12 +8,12 @@ ADD ./php.ini /usr/local/etc/php/php.ini
 
 RUN apk add --no-cache freetds libpq
 
-# Install PHP extensions and Xdebug
-RUN apk add --no-cache --virtual .build-deps \
-    $PHPIZE_DEPS \
-    freetds-dev \
-    postgresql-dev \
-    linux-headers \
+# Install PHP extensions and Xdebug (dengan retry kalau download putus)
+RUN for i in 1 2 3 4 5; do \
+        apk add --no-cache --virtual .build-deps \
+            $PHPIZE_DEPS freetds-dev postgresql-dev linux-headers \
+        && break || (echo "Retry $i..." && sleep 5); \
+    done \
     && pecl install xdebug \
     && docker-php-ext-install bcmath \
     pdo_mysql \
@@ -24,7 +24,6 @@ RUN apk add --no-cache --virtual .build-deps \
     && apk del .build-deps
 
 # Add Xdebug configuration
-# This tells Xdebug to enable debugging and connect back to the host machine.
 RUN echo "xdebug.mode=debug" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
     && echo "xdebug.start_with_request=yes" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
     && echo "xdebug.client_host=host.docker.internal" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
